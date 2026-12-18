@@ -2,16 +2,22 @@ package com.example.unscramble
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import android.app.Activity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.example.unscramble.data.MAX_NO_OF_WORDS
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -28,11 +34,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.unscramble.ui.theme.UnscrambleTheme
+
 
 @Composable
 fun GameScreen(gameViewModel: GameViewModel = viewModel()) {
@@ -41,11 +47,15 @@ fun GameScreen(gameViewModel: GameViewModel = viewModel()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
         GameLayout(
+            wordCount = gameUiState.currentWordCount,
             currentScrambledWord = gameUiState.currentScrambledWord,
             isGuessWrong = gameUiState.isGuessedWordWrong,
             userGuess = gameViewModel.userGuess,
@@ -56,24 +66,15 @@ fun GameScreen(gameViewModel: GameViewModel = viewModel()) {
                 .wrapContentHeight()
         )
 
-        Row(modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(
-                onClick = { gameViewModel.skipWord() },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Skip")
-            }
-            Button(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 8.dp),
-                onClick = { gameViewModel.checkUserGuess() }
-            ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = gameViewModel::checkUserGuess, modifier = Modifier.fillMaxWidth()) {
                 Text("Submit")
             }
+            OutlinedButton(onClick = gameViewModel::skipWord, modifier = Modifier.fillMaxWidth()) {
+                Text("Skip")
+            }
         }
-
-        GameStatus(score = gameUiState.score, wordCount = gameUiState.currentWordCount)
+        GameStatus(score = gameUiState.score)
 
         if (gameUiState.isGameOver) {
             FinalScoreDialog(
@@ -86,6 +87,7 @@ fun GameScreen(gameViewModel: GameViewModel = viewModel()) {
 
 @Composable
 fun GameLayout(
+    wordCount: Int,
     currentScrambledWord: String,
     isGuessWrong: Boolean,
     userGuess: String,
@@ -93,50 +95,49 @@ fun GameLayout(
     onKeyboardDone: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-    ) {
-        Text(
-            text = currentScrambledWord,
-            fontSize = 45.sp,
-            fontWeight = FontWeight.Bold
-        )
-        OutlinedTextField(
-            value = userGuess,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            onValueChange = onUserGuessChanged,
-            label = {
-                if (isGuessWrong) {
-                    Text("Wrong Guess!")
-                } else {
-                    Text("Enter your word")
-                }
-            },
-            isError = isGuessWrong,
-            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onKeyboardDone() })
-        )
+    Card(modifier = modifier, elevation = CardDefaults.cardElevation(5.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                modifier = Modifier.align(Alignment.End),
+                color = MaterialTheme.colorScheme.surfaceTint,
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Text("$wordCount/$MAX_NO_OF_WORDS", modifier = Modifier.padding(8.dp))
+            }
+            Text(
+                text = currentScrambledWord,
+                fontSize = 45.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text("Unscramble the word using all the letters.", textAlign = TextAlign.Center)
+            OutlinedTextField(
+                value = userGuess,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                onValueChange = onUserGuessChanged,
+                label = {
+                    if (isGuessWrong) {
+                        Text("Wrong Guess!")
+                    } else {
+                        Text("Enter your word")
+                    }
+                },
+                isError = isGuessWrong,
+                keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onKeyboardDone() })
+            )
+        }
     }
 }
 
 @Composable
-fun GameStatus(score: Int, wordCount: Int, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(text = "Score: $score")
-            Text(text = "Words: $wordCount")
-        }
+fun GameStatus(score: Int) {
+    Card {
+        Text("Score: $score", modifier = Modifier.padding(8.dp), style = MaterialTheme.typography.headlineMedium)
     }
 }
 
@@ -146,13 +147,14 @@ private fun FinalScoreDialog(
     onPlayAgain: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val activity = LocalContext.current as? Activity
     AlertDialog(
         onDismissRequest = { },
-        title = { Text("Game Over") },
+        title = { Text("Congratulations!") },
         text = { Text("Your score is $score") },
         modifier = modifier,
         dismissButton = {
-            TextButton(onClick = { }) {
+            TextButton(onClick = { activity?.finish() }) {
                 Text("Exit")
             }
         },

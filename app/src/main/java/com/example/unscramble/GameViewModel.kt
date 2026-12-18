@@ -82,21 +82,13 @@ class GameViewModel : ViewModel() {
     }
 
     private fun pickRandomWordAndShuffle(): String {
-        currentWord = allWords.random()
-        return if (usedWords.contains(currentWord)) {
-            pickRandomWordAndShuffle()
-        } else {
-            usedWords.add(currentWord)
-            shuffleCurrentWord(currentWord)
-        }
-    }
 
-    private fun shuffleCurrentWord(word: String): String {
-        val tempWord = word.toCharArray()
-        tempWord.shuffle()
-        while (String(tempWord).equals(word)) {
-            tempWord.shuffle()
-        }
-        return String(tempWord)
+        currentWord = (allWords - usedWords).random()
+        usedWords.add(currentWord)
+        val letters = currentWord.toCharArray()
+        do {
+            letters.shuffle()
+        } while (String(letters) == currentWord)
+        return String(letters)
     }
 }
