@@ -27,7 +27,7 @@ class GameViewModel : ViewModel() {
     var userGuess by mutableStateOf("")
         private set
 
-    private lateinit var currentWord: String
+    private var currentWord = ""
     private val usedWords: MutableSet<String> = mutableSetOf()
 
     init {
@@ -86,9 +86,9 @@ class GameViewModel : ViewModel() {
         currentWord = (allWords - usedWords).random()
         usedWords.add(currentWord)
         val letters = currentWord.toCharArray()
-        do {
+        while (String(letters) == currentWord) {
             letters.shuffle()
-        } while (String(letters) == currentWord)
+        }
         return String(letters)
     }
 }
